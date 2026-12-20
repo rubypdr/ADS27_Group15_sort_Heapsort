@@ -79,7 +79,7 @@ end TREESORT3
  L:      INHEAP(A, j, A[j+1]);          ▷ INHEAP increments j (call by name): no visible j := j + 1
         if j < n then go to L
     end SETHEAP
-```
+
 
 ### Our reconstruction 
  ```
