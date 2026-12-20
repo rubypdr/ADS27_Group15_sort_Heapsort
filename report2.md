@@ -35,7 +35,7 @@ end SETHEAP
 
 ### Williams (1964)
 
-'''
+```
  procedure SWOPHEAP(A, n, in, out)      ▷ adds in, extracts the least into out; heap keeps size n
     value in, n; integer n; real in, out; real array A      ▷ out is NOT value: called by name
     begin integer i, j; real temp, temp1
