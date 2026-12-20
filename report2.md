@@ -1058,9 +1058,5 @@ Sort-down comparisons / (n lg n) are expected to rise slowly towards 2, because 
 - B. Bollobás and I. Simon. Repeated random insertion into a priority queue. *Journal of Algorithms* 6(4):466–477, 1985.
 - R. Hayward and C. McDiarmid. Average case analysis of heap building by repeated insertion. *Journal of Algorithms* 12(1):126–153, 1991.
 - R. Schaffer and R. Sedgewick. The analysis of heapsort. *Journal of Algorithms* 15(1):76–100, 1993.
-- B. Bollobás, T. I. Fenner and A. M. Frieze. On the best case of heapsort. *Journal of Algorithms* 20(2):205–217, 1996.
-- I. Wegener. Bottom-up heapsort, a new variant of heapsort beating, on an average, quicksort (if n is not very small). *Theoretical Computer Science* 118(1):81–98, 1993.
-- T. H. Cormen, C. E. Leiserson, R. L. Rivest and C. Stein. *Introduction to Algorithms*, 4th ed. MIT Press, 2022.
-
 
 
