@@ -1,14 +1,15 @@
 ##  Reconstruction
 
-# Floyd (1964):
+### Floyd (1964) 
+
  procedure TREESORT3(M, n)            ▷ sorts the array M[1:n] in place
     value n; array M; integer n
 
-    procedure exchange(x, y)         ▷ no "value": parameters are passed by name
+    procedure exchange(x, y)         ▷ no value: parameters are passed by name
         real x, y
         begin real t;  t := x;  x := y;  y := t  end
 
-    procedure siftup(i, n)           ▷ "M[i] is moved upward in the subtree of M[1:n] of which it is the root"
+    procedure siftup(i, n)           ▷ "M[i] is moved upward in the subtree of M[1:n] of which it is the root
         value i, n; integer i, n
         begin real copy; integer j
             copy := M[i]
@@ -30,7 +31,8 @@
         end
 end TREESORT3
 
-# Williams (1964):
+### Williams (1964)
+
  procedure SWOPHEAP(A, n, in, out)      ▷ adds in, extracts the least into out; heap keeps size n
     value in, n; integer n; real in, out; real array A      ▷ out is NOT value: called by name
     begin integer i, j; real temp, temp1
@@ -79,7 +81,7 @@ end TREESORT3
     end SETHEAP
 
 
-# Our reconstruction :
+### Our reconstruction 
  
  Algorithm 1  HEAPSORT(A, n)                        ▷ shared by both variants
  1: BUILD-MAX-HEAP(A, n)                            ▷ Floyd; BUILD-MAX-HEAP-INSERT(A, n) for the Williams-style variant
@@ -123,14 +125,15 @@ end TREESORT3
  15: end procedure
 
 
- # Where each part comes from
+ ### Where each part comes from
 
-Our step	                   Floyd 1964	                             Williams 1964
-SIFT-DOWN (Alg. 2)	       siftup(i, n): hole copy, larger child	   the scan loop of SWOPHEAP: hole in, smaller child (min-heap)
-SIFT-UP (Alg. 4, lines 6–15)	 none	the scan loop of INHEAP: hole in
-BUILD-MAX-HEAP (Alg. 3)	first  for loop plus the first siftup(1, n)	     none
-BUILD-MAX-HEAP-INSERT (Alg. 4, lines 1–5)	  none	                        SETHEAP (repeated INHEAP)
-Sort loop (Alg. 1, lines 2–5)	 second for loop: siftup(1, i), then exchange	OUTHEAP (repeated extraction of the least element)
+| Our step | Floyd 1964 | Williams 1964 |
+|---|---|---|
+| SIFT-DOWN (Alg. 2) | `siftup(i, n)`, hole `copy`, larger child | the `scan` loop of SWOPHEAP, hole `in`, smaller child (min-heap) |
+| SIFT-UP (Alg. 4, lines 6–15) | none | the `scan` loop of INHEAP, hole `in` |
+| BUILD-MAX-HEAP (Alg. 3) | first `for` loop plus the first `siftup(1, n)` | none |
+| BUILD-MAX-HEAP-INSERT (Alg. 4, lines 1–5) | none | SETHEAP (repeated INHEAP) |
+| Sort loop (Alg. 1, lines 2–5) | second `for` loop, `siftup(1, i)` then `exchange` | OUTHEAP (repeated extraction of the least element) |
 
 Both directions of sifting are therefore already in Williams' paper: top-down in SWOPHEAP and bottom-up in INHEAP. In Williams' own words, SWOPHEAP is "essentially the same as the tournament sort described by K. E. Iverson", "a top to bottom method", while INHEAP "resembles TREESORT in being a bottom to top method", so that HEAPSORT "can thus be considered as a marriage of these two methods". Floyd's contribution is to build the heap with the top-down sift alone, applying it to every internal node from the last one back to the root, and to do the whole sort in place.
 
@@ -139,26 +142,26 @@ Both directions of sifting are therefore already in Williams' paper: top-down in
 Each point is labelled with its type: A = ambiguity or open point in the paper, D = difference introduced by us, M = something the paper does not contain that we added.
 
 
-# Floyd (Algorithm 245, p. 701) 
+### Floyd (Algorithm 245, p. 701) 
 
 
 F1. Name and direction of siftup (D)
 
 Paper: comment "M[i] is moved upward in the subtree of M[1:n] of which it is the root". The saved element actually travels away from the root, while the larger children move up into the vacated place.
 Why it matters: modern texts call this operation sift-down / max-heapify, so "up" is reversed.
-Our treatment: the paper's name is kept in 1.1. The C++ function is sift_down, with a comment.
+Our treatment :kept in the transcription above. The C++ function is called sift_down, with a comment explaining the name.    
 
 F2. Test of the children (A)
 
 Paper: nested ifs: if j < n then begin if M[j+1] > M[j] then j := j+1 end.
 Why it matters: the ALGOL 60 report does not guarantee short-circuit evaluation of ∧; the nested form guarantees that M[n+1] is never read.
-Our treatment: 1.1 keeps the nested form. In C++, && is guaranteed to short-circuit; the code still nests the test, so that a comparison is counted only when it is performed.
+Our treatment:The transcription above keeps the nested form  . In C++, && is guaranteed to short-circuit; the code still nests the test, so that a comparison is counted only when it is performed.
 
 F3. exchange (A)
 
 Paper: a procedure with no value part, so the actual array cells are swapped (call by name).
 Why it matters: it is a procedure, not a primitive.
-Our treatment: defined in 1.1. C++ uses std::swap; each call counts as one element_swap.
+Our treatment: defined in transcription above.C++ uses std::swap; each call counts as one element_swap.
 
 F4. Parameter passing (A)
 
@@ -169,13 +172,13 @@ F5. Loop bounds (D)
 
 Paper: n÷2 step −1 until 2, then n step −1 until 2. The first loop stops at 2; the root is repaired by siftup(1, i) at i = n, just before the first exchange.
 Why it matters: a modern build-heap repairs the root inside the build, so reading the paper as "build, then sort" misses this interleaving.
-Our treatment: Algorithm 1 repairs the root inside BUILD-MAX-HEAP. A literal run of 1.1 on 4,000 random inputs gives the same output and the same number of comparisons as Algorithm 1.
+Our treatment: Algorithm 1 repairs the root inside BUILD-MAX-HEAP. A literal run of the transcription above  ,4000 random inputs gives the same output and the same number of comparisons as Algorithm 1.
 
 F6. The variable copy (D)
 
 Paper: copy saves M[i]; larger children move up one at a time; copy is written once at the end.
 Why it matters: "hole" is the modern name. A swap per level writes more often but compares identically.
-Our treatment: the C++ uses one swap per level (Section 2.2).
+Our treatment: the C++ uses one swap per level ( see Implementation ).
 
 F7. Strict comparisons (A)
 
@@ -187,7 +190,7 @@ F8. go to loop (D)
 
 Paper: the inner loop is a label and a jump.
 Why it matters: a while loop is easier to read but is not the original form.
-Our treatment: 1.1 keeps go to; the while loop is ours.
+Our treatment: The transcription keeps go to; the while loop is ours.
 
 F9. Element type (D)
 
@@ -198,7 +201,7 @@ Our treatment: imposed by the project interface.
 F10. Indexing (D)
 
 Paper: M[1:n]; children 2×i and 2×i+1; "M[j÷2] the father of M[j] for 1 < j ≤ n".
-Why it matters: SortBuffer is 0-indexed: children 2i+1, 2i+2, parent ⌊(i−1)/2⌋.
+Why it matters: SortBuffer is  0-indexed, with children $`2i+1`$ and $`2i+2`$ and parent $`\lfloor (i-1)/2 \rfloor`$. .
 Our treatment: mapping i₀ = i₁ − 1. The build loop runs from ⌊n/2⌋ − 1 down to 0.
 
 F11. Small n (A)
@@ -247,7 +250,7 @@ Our treatment: one comparison per key comparison, one element_swap per swap.
 
 
 
-# Williams (Algorithm 232, pp. 347–348) 
+### Williams (Algorithm 232, pp. 347–348) 
  
 W1. Heap orientation (D)
 
