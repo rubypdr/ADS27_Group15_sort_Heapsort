@@ -9,7 +9,7 @@
         real x, y
         begin real t;  t := x;  x := y;  y := t  end
 
-    procedure siftup(i, n)           ▷ "M[i] is moved upward in the subtree of M[1:n] of which it is the root
+    procedure siftup(i, n)           ▷ "M[i] is moved upward in the subtree of M[1:n] of " which it is the root "
         value i, n; integer i, n
         begin real copy; integer j
             copy := M[i]
@@ -83,7 +83,7 @@ end TREESORT3
         if j < n then go to L
         
     end SETHEAP 
-    ```
+```
     
 ### Our reconstruction 
 
@@ -453,7 +453,6 @@ Lemma 3 (counting nodes by height).For every integer $`h \ge 0`$, the number of 
 
 **Proof.** By Lemma 2, $`h_s(i) \ge h \iff 2^h(i+1) \le s \iff i+1 \le \lfloor s/2^h \rfloor`$, where the last step holds because $`i+1`$ is an integer. So the nodes of height at least $`h`$ are exactly $`i = 0, \dots, \lfloor s/2^h \rfloor - 1`$. $`\square`$
 
-Let  denote the number of 1-bits in the binary representation of \(s\), with \(\nu(0)=0\).
 
 Lemma 4 (sum of heights).For every $`s \ge 0`$,
 
@@ -549,7 +548,7 @@ Initialisation: $`i = 1`$, and $`A[0..0]`$ is trivially a heap.
 
 Maintenance: the precondition of SIFT-UP(A, i) holds, so afterwards $`A[0..i]`$ is a heap.
 
-Termination: the loop ends with $`i = n`$, so $`A[0..n-1]`$ is a max-heap. For $`n \le 1`$ the loop is empty. $`\square`$ .
+Termination: the loop ends with $`i = n`$, so $`A[0..n-1]`$ is a max-heap. For $`n \le 1`$ the loop is empty. $`\square`$ 
 
 ### HEAPSORT
 
@@ -726,7 +725,6 @@ Intuitively, Floyd's build sums the heights, and the big bottom level contribute
 
 ### Williams' build is Θ(n log n) in the worst case
 
-in the worst case. In our simulations Williams' build uses more comparisons than Floyd's on random input ($`2.28n`$ against $`1.88n`$), and it is asymptotically worse on sorted input. 
 The cost table above gives the running time. Here we count comparisons and swaps exactly. Let $`C_W(n)`$ and $`S_W(n)`$ be the comparisons and swaps of Williams' build, which calls SIFT-UP(A, i) for $`i = 1, \dots, n-1`$. Then
 
 ```math
@@ -870,13 +868,14 @@ All keys equal: $`\Theta(n)`$. Line 6 of Algorithm 2 uses $`\ge`$, so every SIFT
 - Indices fit in `size_t`, and $`2i+2`$ cannot overflow for any array that fits in memory.
 
 
-## Space, stability, and practical analysis   
+## Space, stability
 
 ### Space 
 
 Auxiliary space is $`\Theta(1)`$: a constant number of indices (`i`, `c`, `p`, `end`) and one temporary for the swap, so heapsort is in place.
 
 No recursion. SIFT-DOWN is iterative, so there is no $`O(\log n)`$ call stack; CLRS writes MAX-HEAPIFY recursively, and the iterative version removes that stack. No allocation inside `sort`: the only heap allocation is the `SortBuffer` itself (`new int[n]`), made before `sort()` is called. The counters `alloc_count`, `peak_aux_bytes` and `buffer_moves` from `SortMetrics` confirm this: they are 0 for every $`n`$ and every input family.
+
  ### Stability 
 
  Heapsort is not stable.The smallest example (found by exhaustive search, and it occurs with both variants) is: input [0a, 0b] → output [0b, 0a]. The build makes no swap, and line 3 swaps A[0] with A[1] unconditionally. Every sort-down step can carry an element past equal keys in the same way.
@@ -1042,4 +1041,26 @@ Sort-down comparisons / (n lg n) are expected to rise slowly towards 2, because 
 
 
 ### Limitations of the evaluation
--
+
+
+
+
+## References
+
+- J. W. J. Williams. Algorithm 232: Heapsort. *Communications of the ACM* 7(6):347–348, 1964.
+- R. W. Floyd. Algorithm 245: Treesort 3. *Communications of the ACM* 7(12):701, 1964.
+- R. W. Floyd. Algorithm 113: Treesort. *Communications of the ACM* 5(8):434, 1962.
+- P. S. Abrams. Certification of Algorithm 245: Treesort 3. *Communications of the ACM* 8, 1965.
+- R. L. London. Certification of Algorithm 245: Treesort 3. Proof of algorithms, a new kind of certification. *Communications of the ACM* 13(6):371–373, 1970.
+- K. A. Redish. Comment on London's certification of Algorithm 245. *Communications of the ACM* 14(1), 1971.
+- P. Naur (ed.). Revised Report on the Algorithmic Language ALGOL 60. *Communications of the ACM* 6(1):1–17, 1963.
+- E. E. Doberkat. An average case analysis of Floyd's algorithm to construct heaps. *Information and Control* 61(2):114–131, 1984.
+- B. Bollobás and I. Simon. Repeated random insertion into a priority queue. *Journal of Algorithms* 6(4):466–477, 1985.
+- R. Hayward and C. McDiarmid. Average case analysis of heap building by repeated insertion. *Journal of Algorithms* 12(1):126–153, 1991.
+- R. Schaffer and R. Sedgewick. The analysis of heapsort. *Journal of Algorithms* 15(1):76–100, 1993.
+- B. Bollobás, T. I. Fenner and A. M. Frieze. On the best case of heapsort. *Journal of Algorithms* 20(2):205–217, 1996.
+- I. Wegener. Bottom-up heapsort, a new variant of heapsort beating, on an average, quicksort (if n is not very small). *Theoretical Computer Science* 118(1):81–98, 1993.
+- T. H. Cormen, C. E. Leiserson, R. L. Rivest and C. Stein. *Introduction to Algorithms*, 4th ed. MIT Press, 2022.
+
+
+
