@@ -326,7 +326,7 @@ Our treatment:The C++ implementation does not use a sentinel cell. It explicitly
 
 W13. Sorting phase (M)
 
-Paper: Algorithm 232 consists of priority-queue procedures (SWOPHEAP, INHEAP, OUTHEAP and SETHEAP) that work one element at a time. .
+Paper: Algorithm 232 consists of priority-queue procedures (SWOPHEAP, INHEAP, OUTHEAP and SETHEAP) that work one element at a time. 
 Why it matters:A direct comparison of complete sorting runs includes both construction and extraction costs. Although the two variants use the same extraction implementation, their different initial heap arrangements can affect subsequent extraction costs.
 Our treatment:Both variants use the same modern in-place extraction phase. We measure heap construction separately when comparing construction costs and report complete sorting costs separately. This isolates the construction experiment without attributing extraction differences to the build procedure.
 
@@ -402,7 +402,7 @@ Key range. The range of int depends on the platform, but the algorithm only comp
 
 What the papers count.Both papers count only comparisons and exchanges.They say nothing about memory hierarchy or instruction pipelines.
 Constant factors already mattered in 1965. The first certification of TREESORT 3 (P. S. Abrams, 1965, on a Burroughs B5500) reports that sorts ran "significantly faster" when the body of exchange was inserted in place instead of called as a procedure. At -O2, our compiler performs this inlining automatically.
-Branch prediction. Both the child-selection branch and the stop test depend on the data. On random input they are hard to predict; on sorted or all-equal input they are easy. The same number of comparisons can therefore take different times on different inputs (measured in the experimental evaluation)
+Branch prediction. Both the child-selection branch and the stop test depend on the data. On random input they are hard to predict; on sorted or all-equal input they are easy. The same number of comparisons can therefore take different times on different inputs (measured in the experimental evaluation).
 Swap vs hole on modern CPUs. A swap costs three element moves per level where the hole costs one, but at -O2 the compiler keeps the moving value in a register, so in actual memory writes the difference is closer to 2-to-1, and it may matter even less for time than the counters suggest. We do not measure this directly, since that would need a separate hole-based variant.
 
 ##  Model, notation, and heap-shape facts
@@ -549,7 +549,7 @@ Initialisation: $`i = 1`$, and $`A[0..0]`$ is trivially a heap.
 
 Maintenance: the precondition of SIFT-UP(A, i) holds, so afterwards $`A[0..i]`$ is a heap.
 
-Termination: the loop ends with $`i = n`$, so $`A[0..n-1]`$ is a max-heap. For $`n \le 1`$ the loop is empty. $`\square`$.
+Termination: the loop ends with $`i = n`$, so $`A[0..n-1]`$ is a max-heap. For $`n \le 1`$ the loop is empty. $`\square`$ .
 
 ### HEAPSORT
 
@@ -572,7 +572,7 @@ Termination: the loop ends with $`\mathit{end} = 0`$. Then $`A[1..n-1]`$ is sort
 
 For $`n = 0`$ and $`n = 1`$ both loops are empty, and an array with 0 or 1 elements is already sorted. For $`n = 2`$ the build makes one comparison and the sort loop does one swap. In the C++ code the guard `if (n < 2) return;` is needed because the sort loop starts at `end = n - 1`, which would wrap around to a huge value for $`n = 0`$ with the unsigned `std::size_t`. The build loop needs no guard, since it counts $`i`$ from $`\lfloor n/2 \rfloor`$ down to 1 and calls `sift_down` on $`i - 1`$.
 
-### Testing
+## Testing
 
 
 
@@ -598,10 +598,10 @@ For $`n = 0`$ and $`n = 1`$ both loops are empty, and an array with 0 or 1 eleme
 <!-- How to run them (the command, also in the README), what they print,
      and the AddressSanitizer build (-fsanitize=address): zero errors, zero leaks. -->
 
-# Results
+### Results
 <!-- Pass/fail summary: how many tests, all passed? -->
 
-# Limitations
+### Limitations
 <!-- What is not tested, and why (e.g. only int keys; sizes above 2^24 not tested). -->
 
 ## Theoretical analysis ( time, space, cases, assumptions)
@@ -610,7 +610,7 @@ line-by-line costs:
 
 ### SIFT-DOWN(A, i, size)
 
-Let $`t`$ be the number of loop iterations, counting a last iteration that ends with `return`. Every iteration except possibly the last one moves $i$ one level down, and the loop runs only while $i$ has a child, so
+Let $`t`$ be the number of loop iterations, counting a last iteration that ends with `return`. Every iteration except possibly the last one moves $i$ one level down, and the loop runs only while $i$ has a child, so $t \le h_{\mathit{size}}(i)$.
 
 | Line | Statement | Cost | Times executed |
 |---|---|---|---|
@@ -723,10 +723,10 @@ The worst case really reaches this bound, on input sorted in ascending order. Ev
 Best case (descending or all-equal input): every SIFT-UP runs its loop once, making one comparison and no swap, so $`t = 1`$ for every $`i`$ and $`B_W(n) = \Theta(n)`$.
 
 Intuitively, Floyd's build sums the heights, and the big bottom level contributes 0. Williams' build in the worst case sums the depths, and the big bottom level contributes the most.
-### Williams' build is Θ(n log n)
 
-in the worst case. In our simulations Williams' build uses more comparisons than Floyd's on random input ($`2.28n`$ against $`1.88n`$), and it is asymptotically worse on sorted input. This is the main algorithmic reason why Floyd's build is generally preferred.
+### Williams' build is Θ(n log n) in the worst case
 
+in the worst case. In our simulations Williams' build uses more comparisons than Floyd's on random input ($`2.28n`$ against $`1.88n`$), and it is asymptotically worse on sorted input. 
 The cost table above gives the running time. Here we count comparisons and swaps exactly. Let $`C_W(n)`$ and $`S_W(n)`$ be the comparisons and swaps of Williams' build, which calls SIFT-UP(A, i) for $`i = 1, \dots, n-1`$. Then
 
 ```math
@@ -752,7 +752,7 @@ On descending or all-equal input, every SIFT-UP makes one comparison and stops, 
 
 $`\Theta(n)`$. Simulation gives about $`2.28n`$ comparisons and $`1.28n`$ swaps. In the literature, Bollobás and Simon (1985) proved that the average number of exchanges per insertion is bounded by a constant, and Hayward and McDiarmid (1991) give the detailed average-case analysis.
 
-In summary, Williams' build is $`\Theta(n)`$ in the best and average case and $`\Theta(n \log n)`$ in the worst case.In our simulations, Williams used more comparisons on random inputs ($`2.28n`$ against $`1.88n`$ comparisons), and it is asymptotically worse on sorted input.the main algorithmic reason Floyd's build is generally preferred.
+In summary, Williams' build is $`\Theta(n)`$ in the best and average case and $`\Theta(n \log n)`$ in the worst case. In our simulations Williams' build uses more comparisons than Floyd's on random input ($2.28n$ against $1.88n$), and it is asymptotically worse on sorted input. This is the main algorithmic reason why Floyd's build is generally preferred.
 
 ### HEAPSORT(A, n)
 
