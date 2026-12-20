@@ -29,7 +29,8 @@
             siftup(1, i);            ▷ paper: "M[j÷2] ≥ M[j] for 1 < j ≤ i"
             exchange(M[1], M[i])     ▷ paper: "M[i:n] is fully sorted"
         end
-end TREESORT3 
+
+end SETHEAP
 ```
 
 ### Williams (1964)
