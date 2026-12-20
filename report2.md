@@ -29,10 +29,10 @@
             siftup(1, i);            ▷ paper: "M[j÷2] ≥ M[j] for 1 < j ≤ i"
             exchange(M[1], M[i])     ▷ paper: "M[i:n] is fully sorted"
         end
-end TREESORT3
+end TREESORT3 ```
 
 ### Williams (1964)
-
+'''
  procedure SWOPHEAP(A, n, in, out)      ▷ adds in, extracts the least into out; heap keeps size n
     value in, n; integer n; real in, out; real array A      ▷ out is NOT value: called by name
     begin integer i, j; real temp, temp1
@@ -78,7 +78,7 @@ end TREESORT3
         j := 1;
  L:      INHEAP(A, j, A[j+1]);          ▷ INHEAP increments j (call by name): no visible j := j + 1
         if j < n then go to L
-    end SETHEAP
+    end SETHEAP ```
 
 
 ### Our reconstruction 
