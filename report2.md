@@ -105,7 +105,7 @@ end TREESORT3
  2:     SIFT-DOWN(A, i, n)
  3: end for
  
- Algorithm 4  BUILD-MAX-HEAP-INSERT(A, n) and SHIFT-UP(A, i)   ▷ Williams-style insertion build
+ Algorithm 4  BUILD-MAX-HEAP-INSERT(A, n) and SIFT-UP(A, i)   ▷ Williams-style insertion build
  1: procedure BUILD-MAX-HEAP-INSERT(A, n)
  2:     for i ← 1 to n−1 do
  3:         SIFT-UP(A, i)
@@ -138,10 +138,229 @@ Both directions of sifting are therefore already in Williams' paper: top-down in
 
 Each point is labelled with its type: A = ambiguity or open point in the paper, D = difference introduced by us, M = something the paper does not contain that we added.
 
-# Floyd (Algorithm 245, p. 701) //
 
-# Williams (Algorithm 232, pp. 347–348) //
+# Floyd (Algorithm 245, p. 701) 
+
+
+F1. Name and direction of siftup (D)
+
+Paper: comment "M[i] is moved upward in the subtree of M[1:n] of which it is the root". The saved element actually travels away from the root, while the larger children move up into the vacated place.
+Why it matters: modern texts call this operation sift-down / max-heapify, so "up" is reversed.
+Our treatment: the paper's name is kept in 1.1. The C++ function is sift_down, with a comment.
+
+F2. Test of the children (A)
+
+Paper: nested ifs: if j < n then begin if M[j+1] > M[j] then j := j+1 end.
+Why it matters: the ALGOL 60 report does not guarantee short-circuit evaluation of ∧; the nested form guarantees that M[n+1] is never read.
+Our treatment: 1.1 keeps the nested form. In C++, && is guaranteed to short-circuit; the code still nests the test, so that a comparison is counted only when it is performed.
+
+F3. exchange (A)
+
+Paper: a procedure with no value part, so the actual array cells are swapped (call by name).
+Why it matters: it is a procedure, not a primitive.
+Our treatment: defined in 1.1. C++ uses std::swap; each call counts as one element_swap.
+
+F4. Parameter passing (A)
+
+Paper: value n for TREESORT3; value i, n for siftup.
+Why it matters: i := j inside siftup changes only a local copy, so the caller's loop variable is unaffected. siftup's n hides the outer n, which lets the second loop call siftup(1, i) with a smaller size.
+Our treatment: C++ passes the index and the size by value.
+F5. Loop bounds (D)
+
+Paper: n÷2 step −1 until 2, then n step −1 until 2. The first loop stops at 2; the root is repaired by siftup(1, i) at i = n, just before the first exchange.
+Why it matters: a modern build-heap repairs the root inside the build, so reading the paper as "build, then sort" misses this interleaving.
+Our treatment: Algorithm 1 repairs the root inside BUILD-MAX-HEAP. A literal run of 1.1 on 4,000 random inputs gives the same output and the same number of comparisons as Algorithm 1.
+
+F6. The variable copy (D)
+
+Paper: copy saves M[i]; larger children move up one at a time; copy is written once at the end.
+Why it matters: "hole" is the modern name. A swap per level writes more often but compares identically.
+Our treatment: the C++ uses one swap per level (Section 2.2).
+
+F7. Strict comparisons (A)
+
+Paper: M[j+1] > M[j] and M[j] > copy.
+Why it matters: on ties the left child is chosen, and a child equal to copy stops the descent. Equal keys can still be reordered: the sort is not stable.
+Our treatment: the same rule in C++: > for the child, stop when A[i] >= A[c].
+
+F8. go to loop (D)
+
+Paper: the inner loop is a label and a jump.
+Why it matters: a while loop is easier to read but is not the original form.
+Our treatment: 1.1 keeps go to; the while loop is ours.
+
+F9. Element type (D)
+
+Paper: copy, t and the parameters of exchange are real.
+Why it matters: SortBuffer holds int. The algorithm only compares, so the analysis is unchanged.
+Our treatment: imposed by the project interface.
+
+F10. Indexing (D)
+
+Paper: M[1:n]; children 2×i and 2×i+1; "M[j÷2] the father of M[j] for 1 < j ≤ n".
+Why it matters: SortBuffer is 0-indexed: children 2i+1, 2i+2, parent ⌊(i−1)/2⌋.
+Our treatment: mapping i₀ = i₁ − 1. The build loop runs from ⌊n/2⌋ − 1 down to 0.
+
+F11. Small n (A)
+
+Paper: no special case; for n = 0 and n = 1 both for loops are empty.
+Why it matters: n = 0 and n = 1 must not touch memory.
+Our treatment: C++ returns immediately when n < 2; tested.
+
+F12. Relation to earlier work (A)
+
+Paper: TREESORT 3 is "a major revision of TREESORT" (Alg. 113, 1962), suggested by HEAPSORT (Williams, Alg. 232), "from which it differs in being an in-place sort"; it is "shorter and probably faster, requiring fewer comparisons and only one division".
+Why it matters: the paper does not say which ideas come from Williams and which are new.
+Our treatment: discussed in the History section. We do not attribute in-place sorting to Williams (see W15).
+
+F13. "Only one division" (D)
+
+Paper: the only division in the code is n ÷ 2; j := 2 × i is a multiplication.
+Why it matters: Williams' INHEAP divides (i ÷ 2) at every level.
+Our treatment: our sift_down uses no division (2i+1); our sift_up computes (i−1)/2 at every level.
+
+F14. Stated worst case (A)
+
+Paper: for n = 2^p − 1: "no more than 2 × (2^p − 2) × (p − 1)", "approximately 2 × n × (log₂ n − 1)" comparisons, "and half as many exchanges". No proof is given.
+Why it matters: this is the claim our analysis can test.
+Our treatment:
+Our bounds give exactly the paper's number: for n = 2^p − 1, 
+
+2(n−ν(n))+2F(n−1)=2(2^p −2)(p−1) (algebra, also checked for p ≤ 10).
+"Exchanges" must mean the moves M[i] := M[j] inside siftup, not calls of exchange. Their worst case is (2^p − 2)(p − 1), exactly half, reached for n = 3 and n = 7 (exhaustive search).
+The comparison bound is not tight: the exhaustive worst case is 3 for n = 3 (bound 4) and 22 for n = 7 (bound 24).
+
+F15. Invariants in comments (A)
+
+Paper: after siftup(1, i): "M[j÷2] ≥ M[j] for 1 < j ≤ i". After the exchange: "M[i:n] is fully sorted".
+Why it matters: these are the heap invariant and the sorted-suffix invariant of our HEAPSORT proof (Section 3). The paper states them without proof. A formal proof of TREESORT 3 was published later by R. L. London (Comm. ACM 13(6):371–373, 1970).
+Our treatment: cited in the Correctness section.
+
+F16. Cost counters (M)
+
+Paper: no counters; only the bound in F14.
+Why it matters: needed for the experiments.
+Our treatment: one comparison per key comparison, one element_swap per swap.
+
+
+
+
+
+
+# Williams (Algorithm 232, pp. 347–348) 
  
+W1. Heap orientation (D)
+
+Paper: "A[1] is always the least element of the heap"; INHEAP moves a parent down only if in < A[j], so the heap is a min-heap.
+Why it matters: Floyd and our code use a max-heap; every comparison is mirrored.
+Our treatment: C++ builds a max-heap (A[0] greatest), so that root-to-end swaps give ascending output, as the common interface and the std::sort oracle expect. With mirrored comparisons, a literal run of SETHEAP builds the same heap with the same number of comparisons as our build_williams (checked on 4,000 inputs).
+
+W2. Name and direction of INHEAP (D)
+
+Paper: the new element starts at the bottom (i := n + 1) and moves towards A[1] while parents move down into the vacated place.
+Why it matters: unlike Floyd's siftup (F1), Williams' direction agrees with the modern name sift-up.
+Our treatment: the C++ function is sift_up.
+
+W3. How in is passed (A)
+
+Paper: INHEAP declares value in. SETHEAP calls INHEAP(A, j, A[j+1]), and the first move A[i] := A[j] (with i = j+1) overwrites the cell A[j+1].
+Why it matters: because of value in, in is evaluated once at the call, so overwriting A[j+1] does not affect it. Under call by name the insertion would be wrong.
+Our treatment: resolved by the paper's value declaration. C++ has no separate in: sift_up swaps the element stored at A[i].
+
+W4. The variable in and the hole i (D)
+
+Paper: in is held aside, parents move down one at a time (A[i] := A[j]), and in is written once at the end.
+Why it matters: this is the same "hole" technique as Floyd's copy (F6).
+Our treatment: C++ uses one swap per level .
+
+
+W5. Parent index (D)
+
+Paper: j := i ÷ 2 at every level of every insertion.
+Why it matters: this is the division Floyd avoids ("only one division", F13).
+Our treatment: C++ uses (i − 1) / 2.
+
+W6. Meaning of n in INHEAP (A)
+
+Paper: INHEAP "is given … elements A[1] to A[n] forming a heap and n ≥ 0", "adds the element in to the heap and adjusts n accordingly".
+Why it matters: n is the size before insertion; the new element goes to position n + 1, which must already exist.
+Our treatment: in build_williams, i (0-based) is the slot being inserted and the heap is A[0..i−1].
+
+W7. SETHEAP loop (D)
+
+Paper: j := 1; L: INHEAP(A, j, A[j+1]); if j < n then go to L: a loop with the test after the body. INHEAP increments j through call by name.
+Why it matters: the loop has no visible counter, and its body always runs at least once.
+Our treatment: C++ uses a for loop with the test first: i = 1 … n−1, calling sift_up(A, i).
+W8. Strict comparison (A)
+
+Paper: if in < A[j].
+Why it matters: on equal keys the new element stops below its equal parent. The paper does not discuss duplicates.
+Our treatment: the same rule in C++: stop when A[parent] >= A[i].
+
+W9. go to scan (D)
+
+Paper: both loops are a label and a jump.
+Why it matters: a while loop is easier to read but is not the original form.
+Our treatment: 1.2 keeps go to; the while loops are ours.
+
+W10. Element type (D)
+
+Paper: real in; real array A (INHEAP heading).
+Why it matters: SortBuffer holds int. The algorithm only compares, so the analysis is unchanged.
+Our treatment: imposed by the project interface.
+
+W11. Small n (A)
+
+Paper: because SETHEAP tests after the body, for n = 1 it still calls INHEAP(A, 1, A[2]), which reads and writes A[2], outside A[1:n].
+Why it matters: SETHEAP is only correct for n ≥ 2 (or if the array has a spare cell).
+Our treatment: C++ returns immediately when n < 2; tested for n = 0, 1, 2.
+
+W12. Spare cell A[n+1] in SWOPHEAP (A)
+
+Paper: A[n+1] := in, "only necessary in case j=n at some stage, or n=0". temp1 := A[j+1] is read even when j = n.
+Why it matters: SWOPHEAP needs one extra array cell. Floyd instead tests j < n before reading the right child (F2).
+Our treatment: we follow Floyd: the C++ tests c + 1 < size and never touches a cell outside the heap.
+
+W13. Sort phase (M)
+
+Paper: Algorithm 232 provides priority-queue procedures (`SWOPHEAP`, `INHEAP`, `OUTHEAP`, `SETHEAP`) but does not print a complete sorting driver loop storing outputs back into the array.
+Why it matters: our `sort_williams` uses Williams' build (`SETHEAP` equivalent) followed by Floyd's in-place extraction loop, so both variants share one sort phase and the experiments isolate the build cost.
+Our treatment: deliberate; stated as ours, not attributed to Williams.
+
+W14. Output order (A)
+
+Paper: elements leave a min-heap least-first. Storing each extracted element at the end of the array yields descending order.
+Why it matters: the project interface and `std::sort` oracle expect ascending order.
+Our treatment: we use a max-heap so root-to-end swaps produce ascending order.
+
+
+
+W15. "Not in place" (A)
+
+Paper: Floyd notes TREESORT 3 "differs in being an in-place sort" from HEAPSORT; Williams' procedures use by-name `in`/`out` parameters and `SWOPHEAP` writes a spare cell `A[n+1]`.
+Why it matters: priority-queue interface with separate `out` parameter is naturally described as needing output space or an extra cell.
+Our treatment: our implementation is strictly in-place (`alloc_count = 0`, `peak_aux_bytes = 0`, `buffer_moves = 0`).
+
+W16. Cost of the build (A)
+
+Paper: INHEAP: "The cycle labeled scan may be repeated log2 n times, but on average is repeated twice only". No proof.
+Why it matters: the worst case gives an insertion build of Θ(n log n), against Θ(n) for Floyd; this is the main difference our experiments measure.
+Our treatment:
+- Worst case: insertion at (1-based) position `i` costs at most `⌊log₂ i⌋` comparisons, so the build costs at most $`F(n) = \sum_{i=2}^{n} \lfloor \log_2 i \rfloor = (n+1)k - 2^{k+1} + 2`$ with $`k = \lfloor \log_2 n \rfloor`$, reached exactly by ascending input (e.g. 7,987 comparisons and 7,987 swaps for `n = 1000`, also from our counters). This agrees with Williams' "log2 n times".   
+Average: a literal run of SETHEAP on random permutations gives about 2.28 comparisons per insertion (n = 10^5), close to Williams' "twice". A proof that the average is bounded by a constant came later (Bollobás and Simon 1985; Hayward and McDiarmid 1991).
+
+W17. Invariant (A)
+
+Paper: INHEAP "is given … elements A[1] to A[n] forming a heap"; "In all cases the array A contains elements arranged as a heap on exit".
+Why it matters: these are the pre- and postcondition of our SIFT-UP proof (in max-heap form). The paper gives no proof.
+Our treatment: cited in the Correctness section.
+
+W18. Cost counters (M)
+
+Paper: no counters.
+Why it matters: needed for the experiments.
+Our treatment: one comparison per key comparison, one element_swap per swap, as for Floyd.
+
 
 ## Implementation :
 
@@ -178,10 +397,10 @@ Overflow. 2i + 2 could overflow only for sizes near SIZE_MAX / 2, which no real 
 Key range. The range of int depends on the platform, but the algorithm only compares keys, so any int value is safe.
 
 ## Current hardware
- What the papers count. Both papers count only comparisons and exchanges. They say nothing about memory hierarchy or instruction pipelines.
- Constant factors already mattered in 1965. The first certification of TREESORT 3 (P. S. Abrams, 1965, on a Burroughs B5500) reports that sorts ran "significantly faster" when the body of exchange was inserted in place instead of called as a procedure. At -O2, our compiler performs this inlining automatically.
- Branch prediction. Both the child-selection branch and the stop test depend on the data. On random input they are hard to predict; on sorted or all-equal input they are easy. The same number of comparisons can therefore take different times on different inputs (see Section 4).
- Swap vs hole on modern CPUs. At -O2 the compiler keeps the moving value in a register, so the 3-to-1 difference in writes may matter less for time than it does in the counters. Our experiments measure this rather than assume it
+hat the papers count. Both papers count only comparisons and exchanges. They say nothing about memory hierarchy or instruction pipelines.
+Constant factors already mattered in 1965. The first certification of TREESORT 3 (P. S. Abrams, 1965, on a Burroughs B5500) reports that sorts ran "significantly faster" when the body of exchange was inserted in place instead of called as a procedure. At -O2, our compiler performs this inlining automatically.
+Branch prediction. Both the child-selection branch and the stop test depend on the data. On random input they are hard to predict; on sorted or all-equal input they are easy. The same number of comparisons can therefore take different times on different inputs (see Section 4).
+Swap vs hole on modern CPUs. At -O2 the compiler keeps the moving value in a register, so the 3-to-1 difference in writes may matter less for time than it does in the counters. Our experiments measure this rather than assume it
 
 
 
@@ -562,34 +781,32 @@ So the two procedures mirror each other: SIFT-DOWN pays for the levels below a n
 
 ###  Tests that come out of the theory
 
-## Space, stability, and practical analysis   :
+## Space, stability, and practical analysis   
 
- # Space :
- Auxiliary space Θ(1): a constant number of indices (i, c, p, end) and one temporary for the swap. Heapsort is in-place.
- No recursion: SIFT-DOWN is iterative, so there is no O(log n) call stack. CLRS's MAX-HEAPIFY is written recursively; ( iterative version removes that stack).
- No allocation inside the sort. The only heap allocation is the SortBuffer itself (new int[n]), which is made outside sort().
+# Space 
 
- Auxiliary space is \(\Theta(1)\): a constant number of indices
- (`i`, `c`, `p`, `end`) and one temporary for the swap. Heapsort is in-place.
+Auxiliary space Θ(1): a constant number of indices (i, c, p, end) and one temporary for the swap. Heapsort is in-place.
+No recursion: SIFT-DOWN is iterative, so there is no O(log n) call stack. CLRS's MAX-HEAPIFY is written recursively; ( iterative version removes that stack). No allocation inside the sort. The only heap allocation is the SortBuffer itself (new int[n]), which is made outside sort().
 
- - **No recursion.** `SIFT-DOWN` is iterative, so there is no
-  \(O(\log n)\) call stack. CLRS writes `MAX-HEAPIFY` recursively;
-  the iterative version removes that stack.
- - **No allocation inside `sort`.** The only heap allocation is the
-  `SortBuffer` itself (`new int[n]`), made before `sort()` is called.
- - **Measured confirmation.** `alloc_count`, `peak_aux_bytes`, and  ///
-  `buffer_moves` from `SortMetrics` are identically \(0\) for every \(n\) ///
-  and every input family.
+Auxiliary space is \(\Theta(1)\): a constant number of indices
+(`i`, `c`, `p`, `end`) and one temporary for the swap. Heapsort is in-place.
+
+No recursion. `SIFT-DOWN` is iterative, so there is no
+\(O(\log n)\) call stack. CLRS writes `MAX-HEAPIFY` recursively;
+the iterative version removes that stack.
+No allocation inside `sort`.** The only heap allocation is the
+`SortBuffer` itself (`new int[n]`), made before `sort()` is called.
+**Measured confirmation.** `alloc_count`, `peak_aux_bytes`, and  ///
+`buffer_moves` from `SortMetrics` are identically \(0\) for every \(n\) ///
+and every input family.
  
- #  Stability :
+ # Stability 
+
  Heapsort is not stable. The smallest example (found by exhaustive search, and it occurs with both variants) is: input [0a, 0b] → output [0b, 0a]. The build makes no swap, and line 3 swaps A[0] with A[1] unconditionally. Every sort-down step can carry an element past equal keys in the same way.
 
 
 
-
- 
-
-###  Practical analysis
+## Practical analysis
 
 The theoretical analysis uses the RAM model: every comparison, swap and array
 access costs the same. The *counts* (comparisons, swaps) therefore do not
@@ -646,8 +863,8 @@ sift-up climbs towards the root, whose levels are almost always in cache.
 for $n$ from $2^{10}$ to $2^{24}$, compared with `std::sort` (GCC's
 introsort) on the same inputs.
 
-> //To fill after benchmarking: at which $n$ does the time per comparison start
-> //rising, and does it match our L1/L2/L3 sizes? (D)
+Measured: on random input the time per comparison stays at about 2.3 ns from n = 2^11 up to about n = 2^18, while the array (4n bytes) still fits in the per-core L2 cache (1.25 MiB, about 2^18.3 ints). After that it rises: 2.6 ns at n = 2^20, 3.0 ns at the L3 size (12 MiB, about 2^21.6 ints) and 4.3 ns at n = 2^24, although the number of comparisons per n lg n hardly changes. No step is visible at the L1 size (48 KiB, about 2^13.6 ints). On the structured inputs the time per comparison does not rise at all; our reading is that their access pattern is regular enough for the hardware to hide the memory latency.
+
 
 # Branch prediction
 On random data the outcomes of `A[c+1] > A[c]` and `A[i] >= A[c]` are close
@@ -657,7 +874,7 @@ all-equal input the branches are predictable.
 *Prediction:* the same number of comparisons takes longer on random input
 than on structured input.
 
-> To fill after benchmarking: time per comparison, random vs descending input.
+Measured: at n = 2^16, where the array still fits in the L2 cache, random input costs 2.32 ns per comparison against 1.41 ns for descending input (1.6 times more), although both make about the same number of comparisons. Since the cache is not the limit at this size, we attribute the difference to branch mispredictions.
 
 # Recursion
 None. SIFT-DOWN and SIFT-UP are loops, so there is no call-stack growth
@@ -683,47 +900,72 @@ $n = 2^{20}$, where the sort-down makes about $35n$. Williams' build on
 ascending input costs $F(n) \approx (\lg n - 2)\,n$, about $18n$ at
 $n = 2^{20}$, so there it is roughly a third of the total.
 
-> To fill after benchmarking: measured build time / total time for each
-> variant and input.
-
+Measured: at n = 2^24 Floyd's build takes 3.6% of the total time on random input, close to the 5% predicted from the counts. Williams' build on ascending input takes 42% of the total time; from the comparisons alone we expected about a third, but this build also makes F(n) swaps, so in time it weighs more.
 
 ## Experimental evaluation:
 
- Goal: one experiment for each theoretical claim :
+Goal: one experiment for each theoretical claim :
 
- # Questions
- Each experiment tests one prediction from the theoretical and practical analysis.
+# Questions
 
- | # | Prediction | Experiment |
- |---|---|---|
- | Q1 | Floyd's build is Θ(n) on every input; Williams' build is Θ(n log n) in the worst case (ascending input). | build comparisons / n vs n, ascending input, both variants |
- | Q2 | Williams' build is Θ(n) on average, with a larger constant than Floyd's (≈ 2.28n vs ≈ 1.88n). | build comparisons / n vs n, random input |
- | Q3 | The sort-down phase makes ≈ 2n lg n comparisons whatever the build; even an input that is already a heap (descending) gives no Θ(n) best case for distinct keys. | sort-down comparisons / (n lg n), random vs descending vs ascending |
- | Q4 | With all keys equal, heapsort is Θ(n): exactly 3n − 6 comparisons in total. | all-equal input |
- | Q5 | The running time deviates from the counts because of the cache (time per comparison rises once the array exceeds a cache level) and branch prediction (random input is slower per comparison than structured input). | time per comparison vs n, all inputs, with cache-size markers |
+Each experiment tests one prediction from the theoretical and practical analysis.
 
-  # Input families
- All inputs are arrays of `int`. Random inputs use `std::mt19937_64` with a recorded seed; each repetition uses the seed `base + r`. The same input array is given to both variants (paired comparison).
+| # | Prediction | Experiment |
+|---|---|---|
+| Q1 | Floyd's build is Θ(n) on every input; Williams' build is Θ(n log n) in the worst case (ascending input). | build comparisons / n vs n, ascending input, both variants |
+| Q2 | Williams' build is Θ(n) on average, with a larger constant than Floyd's (≈ 2.28n vs ≈ 1.88n). | build comparisons / n vs n, random input |
+| Q3 | The sort-down phase makes ≈ 2n lg n comparisons whatever the build; even an input that is already a heap (descending) gives no Θ(n) best case for distinct keys. | sort-down comparisons / (n lg n), random vs descending vs ascending |
+| Q4 | With all keys equal, heapsort is Θ(n): exactly 3n − 6 comparisons in total. | all-equal input |
+| Q5 | The running time deviates from the counts because of the cache (time per comparison rises once the array exceeds a cache level) and branch prediction (random input is slower per comparison than structured input). | time per comparison vs n, all inputs, with cache-size markers |
 
- | Family | How it is generated | Why |
- |---|---|---|
- | `random` | `0 … n−1`, shuffled with `std::shuffle` | average case, distinct keys (Q2, Q3, Q5) |
- | `ascending` | `A[k] = k` | worst case of Williams' build, exactly F(n) comparisons; near-worst for Floyd (Q1) |
- | `descending` | `A[k] = n − k` | already a max-heap: best-case build (n − 1 comparisons, 0 swaps), but the sort-down still costs ≈ 2n lg n (Q3) |
- | `all_equal` | `A[k] = 42` | Θ(n) best case caused by `≥` in SIFT-DOWN (Q4) |
- | `few_distinct` | uniform in `{0, 1, 2, 3}` | many duplicates: between random and all-equal |
+# Input families
+All inputs are arrays of `int`. Random inputs use `std::mt19937_64` with a recorded seed; each repetition uses the seed `base + r`. The same input array is given to both variants (paired comparison).
 
-# methodology
+| Family | How it is generated | Why |
+|---|---|---|
+| `random` | `0 … n−1`, shuffled with `std::shuffle` | average case, distinct keys (Q2, Q3, Q5) |
+| `ascending` | `A[k] = k` | worst case of Williams' build, exactly F(n) comparisons; near-worst for Floyd (Q1) |
+| `descending` | `A[k] = n − k` | already a max-heap: best-case build (n − 1 comparisons, 0 swaps), but the sort-down still costs ≈ 2n lg n (Q3) |
+| `all_equal` | `A[k] = 42` | Θ(n) best case caused by `≥` in SIFT-DOWN (Q4) |
+| `few_distinct` | uniform in `{0, 1, 2, 3}` | many duplicates: between random and all-equal |
 
-# Execution environment ///
+# Methodology
+1. For each size n and input family, the input is generated with a fixed seed (repetition r uses seed 12345 + r), so every run can be reproduced exactly. Generating the input is not timed.
+2. Before measuring, one warm-up run per size, family and variant is done and not recorded, so that the memory is touched and the caches are warm.
+3. Each measurement is repeated 7 times. In each repetition the original input is copied into the buffer (not timed), the `SortMetrics` are reset, and `sort` (Floyd) or `sort_williams` is called. `ScopedTimer` (`std::chrono::steady_clock`) measures the whole call.
+4. The build phase is measured separately: `build_floyd` or `build_williams` runs on a fresh copy with its own `SortMetrics`. The sort-down cost is total minus build.
+5. After every run the output is checked to be sorted (not timed). If a check fails, the benchmark stops.
+6. As a reference, `std::sort` is timed on the same input (time only, no counters).
+7. Comparison and swap counts are deterministic for a given input. For times we report the median of the 7 runs; all individual runs are kept in `results/bench.csv`, one row per run.
+8. The counters are always on, so every reported time includes their overhead.
 
+To reproduce the results:
+
+    g++ -std=c++20 -O2 -Wall -Wextra -Werror bench.cpp srcheapsort.cpp srcSortBuffer.cpp -o bench
+    ./bench
+    python3 plot.py --l1 48 --l2 1280 --l3 12288
+
+# Execution environment
+
+| Item | Value |
+|---|---|
+| CPU | 13th Gen Intel Core i7-1355U (2 performance + 8 efficiency cores, 12 threads) |
+| Caches (as reported by `lscpu`) | L1d 48 KiB and L2 1.25 MiB per core, L3 12 MiB shared |
+| RAM | 11 GiB available inside WSL2 |
+| OS | Windows with WSL2, Ubuntu 24.04 (kernel 6.18.58.1-microsoft-standard-WSL2) |
+| Compiler | GCC 13.3.0 |
+| Flags | `-std=c++20 -O2 -Wall -Wextra -Werror`, without `-fsanitize` (it would distort the timings) |
+| Conditions | laptop plugged in, no other programs running during the run |
+| Code version | GitHub commit [fill: short code of the final commit] |
+
+Two things about this machine can make single timings noisier. WSL2 runs Linux in a lightweight virtual machine (it uses the CPU directly, but adds a little noise), and the i7-1355U mixes fast and slow cores, so a run can land on either kind. Taking the median of 7 runs reduces both effects; the comparison and swap counts are not affected at all.
 
 # Sizes
 
 n= 2^k for k = 10..24, plus the midpoints 3·2^{k−1} (capped at n = 2^{24}), because ⌊lg n⌋ jumps exactly at powers of two, so pure powers of two sit on the jump points while the midpoints sample the flat interior  of each constant-⌊lg n⌋ interval.
- Why go up to 2^24 (16.7 M ints = 64 MB): this crosses L1 (≈ 32 KB → 8 K ints), L2 (≈ 0.5–2 MB) and L3 (≈ 8–32 MB) on typical machines, so the cache effect becomes visible. Use your real cache sizes from lscpu.
- If 2^24 with Williams on ascending input is too slow on your machine, stop at 2^23 and say so Cache sizes are taken from `lscpu` on the test machine:
-L1 = [fill], L2 = [fill], L3 = [fill].
+Why go up to 2^24 (16.7 M ints = 64 MB): this crosses L1 (≈ 32 KB → 8 K ints), L2 (≈ 0.5–2 MB) and L3 (≈ 8–32 MB) on typical machines, so the cache effect becomes visible. Use your real cache sizes from lscpu.
+If 2^24 with Williams on ascending input is too slow on your machine, stop at 2^23 and say so Cache sizes are taken from `lscpu` on the test machine:
+L1 = 48 KiB, L2 = 1.25 MiB (per core), L3 = 12 MiB (shared).
 
 
 
@@ -736,12 +978,52 @@ L1 = [fill], L2 = [fill], L3 = [fill].
 | Sort-down comparisons | ≈ 2n lg n − 5n | ≈ 1.68 n lg n (at 2^17) | ≈ 1.71 n lg n (at 2^17) | 2n − 5 (exact) |
 | Build swaps | Floyd ≈ 0.74n, Williams ≈ 1.27n | Floyd ≈ n, Williams F(n) | 0 | 0 |
 
-Sort-down comparisons / (n lg n) are expected to rise slowly towards 2
 
+Sort-down comparisons / (n lg n) are expected to rise slowly towards 2, because the cost is 2n lg n − Θ(n).
 
+# Results
+
+Figure 1. Build phase: comparisons per element.
+
+![Figure 1](plots/fig1_build_comparisons.png)
+
+Floyd's build stays below 2 comparisons per element on every input (1.88 on random input). Williams' build on ascending input grows like lg n − 2 and lies exactly on the F(n)/n curve, reaching 22 comparisons per element at n = 2^24.
+
+**Figure 2.** Sort-down phase: comparisons / (n lg n).
+
+![Figure 2](plots/fig2_sortdown_comparisons.png)
+
+The sort-down cost rises slowly towards 2 n lg n (1.50 at n = 2^10, 1.79 at n = 2^24) and is practically the same for both variants and for random, ascending and descending input. The fitted curve is 2.000 − 4.93 / lg n.
+
+**Figure 3.** Time per comparison.
+
+![Figure 3](plots/fig3_time_per_comparison.png)
+
+On random input the time per comparison is flat at about 2.3 ns until the array outgrows the L2 cache, then rises to 4.3 ns at n = 2^24. Structured inputs stay between about 0.8 and 1.5 ns.
+
+Figure 4. Time ratio Williams / Floyd.
+
+![Figure 4](plots/fig4_williams_vs_floyd.png)
+
+The two variants run at the same speed on random, descending and few-distinct input. On ascending input Williams' build is 9 to 15 times slower than Floyd's, which makes the whole sort up to 1.5 times slower.
+
+Figure 5.Share of the build phase in the total time.
+
+![Figure 5](plots/fig5_build_share.png)
+
+For Floyd the build takes 2–7% of the time on random, ascending and descending input, and more (15–32%) when many keys are equal, because then the sort-down becomes cheap too. For Williams on ascending input it takes about 40%.
 # Observed vs expected
-> TO FILL — one paragraph per question, in this form:
-> **Q1.** *Expected:* … (bound and its assumptions). *Observed:* … (number, e.g. fitted slope). *Agreement:* yes / no. *Explanation:* … (e.g. "counts match exactly because they are deterministic"; "time deviates after n ≈ … because the array exceeds the L3 cache at … MB").
+
+Q1. Floyd Θ(n) vs Williams Θ(n log n) worst case.** Expected: Floyd's build makes at most 2(n − ν(n)) < 2n comparisons; Williams' build makes exactly F(n) comparisons on ascending input. *Observed:* Floyd's build never exceeds 2n comparisons (2.000n on ascending, 1.881n on random input), and Williams' build on ascending input matches F(n) exactly at every size (22.000n at n = 2^24). Agreement: yes, exactly; the counts are deterministic, so they must match the formulas. In time, Williams' build on ascending input is 9 to 15 times slower than Floyd's.
+
+Q2. Average case of the two builds.** *Expected:* both Θ(n) on random input, with about 1.88n and 2.28n comparisons. *Observed:* 1.881n and 2.281n at n = 2^24, flat over all sizes. Agreement: yes. Williams' build is about 1.5 times slower than Floyd's on random input, but because the build is a small part of the total, the whole sort is only 3–6% slower.
+
+Q3. Sort-down cost.** *Expected:* about 2n lg n − 5n comparisons, whatever the build, and no linear best case for distinct keys. *Observed:* the fit gives 2.000 n lg n − 4.93 n; at n = 2^24 the sort-down makes 1.793 n lg n comparisons on random input, 1.797 on descending and 1.828 on ascending input. *Agreement:* yes. Descending input, which is already a heap, makes the build trivial but leaves the sort-down cost unchanged.
+
+Q4. All keys equal.** *Expected:* Θ(n), exactly 3n − 6 comparisons in total. *Observed:* exactly 3n − 6 at every size, for both variants (part of the 1421 exact-count checks, all of which hold); the sort-down makes 0.083 n lg n = 2n comparisons at n = 2^24. *Agreement:* yes; this confirms that the `≥` in SIFT-DOWN makes this case linear.
+
+Q5. Running time vs counts.Expected: the time per comparison rises once the array leaves a cache level, and random input is slower per comparison than structured input. *Observed:* on random input the time per comparison is flat (about 2.3 ns) up to n ≈ 2^18, then rises past the L2 and L3 sizes to 4.3 ns at n = 2^24; at n = 2^16, inside L2, random input costs 1.6 times more per comparison than descending input. Heapsort is 1.47 times slower than `std::sort` at n = 2^10 and 3.13 times slower at n = 2^24. *Agreement:* partly. The L2 and L3 effects and the branch effect appear as predicted, but no step is visible at the L1 size; leaving L1 only moves the deepest levels of the heap to L2, whose extra latency is small. The high values at n = 2^10 come from fixed per-call costs, which weigh more when a sort lasts only tens of microseconds.
+
 
 # Limitations of the evaluation
 - One machine only; times on another CPU will differ, while counts will not.
