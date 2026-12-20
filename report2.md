@@ -723,7 +723,7 @@ Best case (descending or all-equal input): every SIFT-UP runs its loop once, mak
 
 Intuitively, Floyd's build sums the heights, and the big bottom level contributes 0. Williams' build in the worst case sums the depths, and the big bottom level contributes the most.
 
-### Williams' build is Θ(n log n) in the worst case
+#### exact count
 
 The cost table above gives the running time. Here we count comparisons and swaps exactly. Let $`C_W(n)`$ and $`S_W(n)`$ be the comparisons and swaps of Williams' build, which calls SIFT-UP(A, i) for $`i = 1, \dots, n-1`$. Then
 
@@ -874,8 +874,7 @@ All keys equal: $`\Theta(n)`$. Line 6 of Algorithm 2 uses $`\ge`$, so every SIFT
 
 Auxiliary space is $`\Theta(1)`$: a constant number of indices (`i`, `c`, `p`, `end`) and one temporary for the swap, so heapsort is in place.
 
-No recursion. SIFT-DOWN is iterative, so there is no $`O(\log n)`$ call stack; CLRS writes MAX-HEAPIFY recursively, and the iterative version removes that stack. No allocation inside `sort`: the only heap allocation is the `SortBuffer` itself (`new int[n]`), made before `sort()` is called. The counters `alloc_count`, `peak_aux_bytes` and `buffer_moves` from `SortMetrics` confirm this: they are 0 for every $`n`$ and every input family.
-
+No recursion. SIFT-DOWN is iterative, so there is no $`O(\log n)`$ call stack; CLRS writes MAX-HEAPIFY recursively, and the iterative version removes that stack. No allocation inside `sort`: the only heap allocation is the `SortBuffer` itself (`new int[n]`), made before `sort()` is called.The SortMetrics fields alloc_count, peak_aux_bytes and buffer_moves therefore stay 0, since sort() never allocates or copies the buffer.
  ### Stability 
 
  Heapsort is not stable.The smallest example (found by exhaustive search, and it occurs with both variants) is: input [0a, 0b] → output [0b, 0a]. The build makes no swap, and line 3 swaps A[0] with A[1] unconditionally. Every sort-down step can carry an element past equal keys in the same way.
